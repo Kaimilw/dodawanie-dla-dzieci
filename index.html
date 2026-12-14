@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2b2a7a">
+<title>Kosmiczne dodawanie</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚀</text></svg>">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { min-height: 100%; }
+  body {
+    font-family: "Comic Sans MS", "Comic Neue", "Chalkboard SE", ui-rounded, system-ui, sans-serif;
+    color: #23235b;
+    background: linear-gradient(160deg, #2b2a7a, #6b3fc4 55%, #c4529f) fixed;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+  body::before {
+    content: "";
+    position: fixed; inset: 0;
+    pointer-events: none;
+    background-image:
+      radial-gradient(2px 2px at 20px 30px, #fff, transparent),
+      radial-gradient(2px 2px at 90px 110px, #ffe680, transparent),
+      radial-gradient(1.5px 1.5px at 140px 60px, #fff, transparent);
+    background-size: 170px 170px;
+    opacity: .6;
+  }
+  main {
+    position: relative;
+    max-width: 480px;
+    margin: 0 auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: max(10px, env(safe-area-inset-top)) 12px max(10px, env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+  }
+  .screen { display: none; flex: 1; flex-direction: column; gap: 10px; }
+  .screen.active { display: flex; }
+  button {
+    font: inherit;
+    font-weight: bold;
+    border: 0;
+    border-radius: 20px;
+    cursor: pointer;
+    color: inherit;
+    box-shadow: 0 5px 0 rgba(0, 0, 0, .25);
+  }
+  button:active { transform: translateY(4px); box-shadow: 0 1px 0 rgba(0, 0, 0, .25); }
+  button:focus-visible { outline: 4px solid #fff; outline-offset: 2px; }
+
+  /* Ekran startowy i ekran końcowy */
+  .center { justify-content: center; align-items: stretch; text-align: center; gap: 16px; }
+  .big-icon { font-size: 84px; line-height: 1; animation: float 3s ease-in-out infinite; }
+  @keyframes float { 50% { transform: translateY(-14px); } }
+  h1, h2 { color: #fff; text-shadow: 0 3px 0 rgba(0, 0, 0, .25); }
+  h1 { font-size: 36px; }
+  h2 { font-size: 30px; }
+  .lead { color: #fff; font-size: 22px; }
+  .level { padding: 16px; font-size: 30px; }
+  .level small { display: block; font-size: 18px; }
+  .l1 { background: #8ee68e; }
+  .l2 { background: #ffd84d; }
+  .l3 { background: #ff9f7a; }
+
+  /* Gra */
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .round-btn { width: 52px; height: 52px; font-size: 26px; background: #fff; flex: none; }
+  .pill { background: #fff; border-radius: 20px; padding: 8px 14px; font-size: 20px; font-weight: bold; white-space: nowrap; }
+  .progress { height: 14px; background: rgba(255, 255, 255, .3); border-radius: 10px; overflow: hidden; }
+  .progress div { height: 100%; width: 0; background: #ffd84d; transition: width .4s; }
+  .card {
+    background: #fff;
+    border-radius: 26px;
+    padding: 14px 8px;
+    text-align: center;
+    box-shadow: 0 8px 0 rgba(0, 0, 0, .2);
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 8px;
+  }
+  .equation {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2vw;
+    font-size: clamp(42px, 13vw, 62px);
+    font-weight: bold;
+    white-space: nowrap;
+  }
+  .a { color: #1565c0; }
+  .b { color: #c2185b; }
+  .answer {
+    min-width: 1.6em;
+    padding: 0 .1em;
+    border: 4px dashed #7c5cff;
+    border-radius: 16px;
+    background: #f3efff;
+    line-height: 1.3;
+  }
+  .answer.ok { background: #c9f7c9; border: 4px solid #2e9e3f; }
+  .answer.bad { background: #ffe0d6; border: 4px solid #e8603c; animation: shake .4s; }
+  @keyframes shake { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .message { font-size: 22px; font-weight: bold; min-height: 1.5em; }
+  .dots { display: none; flex-direction: column; align-items: center; gap: 4px; }
+  .dots.show { display: flex; }
+  .dot-row { display: flex; gap: 3px; }
+  .dot { width: 22px; height: 22px; border-radius: 50%; background: #1976d2; }
+  .dot.second { background: #e91e63; }
+  .dot.empty { background: #e4e4ef; }
+  .dot:nth-child(5) { margin-right: 8px; }
+
+  .helpers { display: flex; gap: 10px; }
+  .helpers button { flex: 1; padding: 10px; font-size: 20px; background: #bfe6ff; }
+  .pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
+  .pad button { height: clamp(48px, 8.5vh, 68px); height: clamp(48px, 8.5dvh, 68px); font-size: 34px; background: #fff; }
+  .pad .erase { background: #ffc2b3; }
+  .pad .check { background: #6fdc6f; }
+
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <section id="start" class="screen center active">
+    <div class="big-icon" aria-hidden="true">🚀</div>
+    <h1>Kosmiczne dodawanie</h1>
+    <p class="lead">Wybierz poziom:</p>
+    <button class="level l1" data-max="10">⭐ Do 10<small>łatwy</small></button>
+    <button class="level l2" data-max="20">⭐⭐ Do 20<small>średni</small></button>
+    <button class="level l3" data-max="30">⭐⭐⭐ Do 30<small>trudny</small></button>
+  </section>
+
+  <section id="game" class="screen">
+    <div class="top">
+      <button class="round-btn" id="back" aria-label="Wróć do wyboru poziomu">🏠</button>
+      <div class="pill" id="counter"></div>
+      <div class="pill">⭐ <span id="stars">0</span></div>
+    </div>
+    <div class="progress"><div id="bar"></div></div>
+    <div class="card">
+      <div class="equation">
+        <span class="a" id="a"></span><span>+</span><span class="b" id="b"></span><span>=</span><span class="answer" id="answer">?</span>
+      </div>
+      <div class="dots" id="dots" aria-hidden="true"></div>
+      <div class="message" id="message" role="status"></div>
+    </div>
+    <div class="helpers">
+      <button id="speak">🔊 Przeczytaj</button>
+      <button id="hint">🔵 Policz kropki</button>
+    </div>
+    <div class="pad" id="pad"></div>
+  </section>
+
+  <section id="end" class="screen center">
+    <div class="big-icon" aria-hidden="true">🏆</div>
+    <h2 id="endTitle"></h2>
+    <p class="lead" id="endText"></p>
+    <button class="level l1" id="again">🔁 Jeszcze raz</button>
+    <button class="level l2" id="menu">🏠 Wybierz poziom</button>
+  </section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  var TASKS = 10;
+  // Najmniejszy wynik na poziomie, żeby wyższe poziomy nie powtarzały łatwych zadań.
+  var MIN_SUM = { 10: 2, 20: 8, 30: 15 };
+  var PRAISE = ["Brawo!", "Super!", "Świetnie!", "Doskonale!", "Ekstra!"];
+
+  var $ = function (id) { return document.getElementById(id); };
+  var max, tasks, index, stars, typed, mistakes, locked, timer;
+
+  function random(from, to) { return from + Math.floor(Math.random() * (to - from + 1)); }
+
+  function makeTasks() {
+    var list = [], used = {};
+    while (list.length < TASKS) {
+      var sum = random(MIN_SUM[max], max);
+      var a = random(1, sum - 1);
+      var key = a + "+" + (sum - a);
+      if (!used[key]) {
+        used[key] = true;
+        list.push({ a: a, b: sum - a });
+      }
+    }
+    return list;
+  }
+
+  function show(screen) {
+    ["start", "game", "end"].forEach(function (id) {
+      $(id).classList.toggle("active", id === screen);
+    });
+    window.scrollTo(0, 0);
+  }
+
+  function stopSpeaking() {
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+  }
+
+  function startGame(level) {
+    max = level;
+    tasks = makeTasks();
+    index = 0;
+    stars = 0;
+    $("stars").textContent = stars;
+    show("game");
+    nextTask();
+  }
+
+  function nextTask() {
+    var task = tasks[index];
+    typed = "";
+    mistakes = 0;
+    locked = false;
+    $("a").textContent = task.a;
+    $("b").textContent = task.b;
+    $("counter").textContent = "Zadanie " + (index + 1) + " z " + TASKS;
+    $("bar").style.width = (index / TASKS * 100) + "%";
+    $("message").textContent = "Ile to razem?";
+    $("dots").classList.remove("show");
+    drawAnswer("");
+  }
+
+  function drawAnswer(state) {
+    var box = $("answer");
+    box.textContent = typed || "?";
+    box.className = "answer";
+    if (state) {
+      void box.offsetWidth; // ponowne uruchomienie animacji
+      box.classList.add(state);
+    }
+  }
+
+  function type(digit) {
+    if (locked) return;
+    if (typed.length >= 2 || typed === "0") typed = "";
+    typed += digit;
+    drawAnswer("");
+  }
+
+  function erase() {
+    if (locked) return;
+    typed = typed.slice(0, -1);
+    drawAnswer("");
+  }
+
+  function check() {
+    if (locked) return;
+    if (!typed) {
+      $("message").textContent = "Najpierw wpisz wynik 🙂";
+      return;
+    }
+    var task = tasks[index];
+    if (Number(typed) === task.a + task.b) {
+      locked = true;
+      drawAnswer("ok");
+      if (mistakes === 0) $("stars").textContent = ++stars;
+      $("message").textContent = "🎉 " + PRAISE[random(0, PRAISE.length - 1)];
+      $("bar").style.width = ((index + 1) / TASKS * 100) + "%";
+      timer = setTimeout(function () {
+        index++;
+        if (index < TASKS) nextTask(); else finish();
+      }, 1400);
+    } else {
+      mistakes++;
+      drawAnswer("bad");
+      typed = "";
+      if (mistakes >= 2) {
+        showDots();
+        $("message").textContent = "Policz kropki 👆";
+      } else {
+        $("message").textContent = "Spróbuj jeszcze raz 💪";
+      }
+    }
+  }
+
+  // Kropki w rzędach po 10: niebieskie to pierwsza liczba, różowe to druga.
+  function showDots() {
+    var task = tasks[index], box = $("dots"), total = task.a + task.b;
+    box.innerHTML = "";
+    var row;
+    for (var i = 0; i < Math.ceil(total / 10) * 10; i++) {
+      if (i % 10 === 0) {
+        row = document.createElement("div");
+        row.className = "dot-row";
+        box.appendChild(row);
+      }
+      var dot = document.createElement("span");
+      dot.className = "dot" + (i >= total ? " empty" : i >= task.a ? " second" : "");
+      row.appendChild(dot);
+    }
+    box.classList.add("show");
+  }
+
+  function speak() {
+    if (!("speechSynthesis" in window)) {
+      $("message").textContent = "Ten telefon nie umie czytać na głos.";
+      return;
+    }
+    stopSpeaking();
+    var task = tasks[index];
+    var text = new SpeechSynthesisUtterance(task.a + " dodać " + task.b + ". Ile to jest?");
+    text.lang = "pl-PL";
+    text.rate = 0.85;
+    window.speechSynthesis.speak(text);
+  }
+
+  function finish() {
+    $("endTitle").textContent = stars === TASKS ? "Mistrz kosmosu!" : "Świetna robota!";
+    $("endText").textContent = "Twoje gwiazdki: " + stars + " z " + TASKS + " ⭐";
+    show("end");
+  }
+
+  function leave() {
+    clearTimeout(timer);
+    stopSpeaking();
+    show("start");
+  }
+
+  ["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0", "✔"].forEach(function (label) {
+    var button = document.createElement("button");
+    button.textContent = label;
+    if (label === "⌫") {
+      button.className = "erase";
+      button.setAttribute("aria-label", "Skasuj");
+      button.onclick = erase;
+    } else if (label === "✔") {
+      button.className = "check";
+      button.setAttribute("aria-label", "Sprawdź");
+      button.onclick = check;
+    } else {
+      button.onclick = function () { type(label); };
+    }
+    $("pad").appendChild(button);
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll("[data-max]"), function (button) {
+    button.onclick = function () { startGame(Number(button.getAttribute("data-max"))); };
+  });
+  $("back").onclick = leave;
+  $("menu").onclick = leave;
+  $("again").onclick = function () { startGame(max); };
+  $("speak").onclick = speak;
+  $("hint").onclick = showDots;
+
+  document.addEventListener("keydown", function (event) {
+    if (!$("game").classList.contains("active")) return;
+    if (/^[0-9]$/.test(event.key)) type(event.key);
+    else if (event.key === "Backspace") erase();
+    else if (event.key === "Enter") { event.preventDefault(); check(); }
+  });
+})();
+</script>
+</body>
+</html>
