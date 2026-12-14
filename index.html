@@ -173,7 +173,14 @@
   var TASKS = 10;
   // Najmniejszy wynik na poziomie, żeby wyższe poziomy nie powtarzały łatwych zadań.
   var MIN_SUM = { 10: 2, 20: 8, 30: 15 };
-  var PRAISE = ["Brawo!", "Super!", "Świetnie!", "Doskonale!", "Ekstra!"];
+  // Liczby słownie (indeks = liczba), żeby syntezator mowy ich nie odmieniał.
+  var WORDS = ("zero jeden dwa trzy cztery pięć sześć siedem osiem dziewięć dziesięć " +
+    "jedenaście dwanaście trzynaście czternaście piętnaście szesnaście siedemnaście " +
+    "osiemnaście dziewiętnaście dwadzieścia").split(" ");
+  "jeden dwa trzy cztery pięć sześć siedem osiem dziewięć".split(" ").forEach(function (unit) {
+    WORDS.push("dwadzieścia " + unit);
+  });
+  var PRAISE =["Brawo!", "Super!", "Świetnie!", "Doskonale!", "Ekstra!"];
 
   var $ = function (id) { return document.getElementById(id); };
   var max, tasks, index, stars, typed, mistakes, locked, timer;
@@ -307,7 +314,7 @@
     }
     stopSpeaking();
     var task = tasks[index];
-    var text = new SpeechSynthesisUtterance(task.a + " dodać " + task.b + ". Ile to jest?");
+    var text = new SpeechSynthesisUtterance(WORDS[task.a] + " plus " + WORDS[task.b]);
     text.lang = "pl-PL";
     text.rate = 0.85;
     window.speechSynthesis.speak(text);
